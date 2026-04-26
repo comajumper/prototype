@@ -8,7 +8,8 @@
 import SwiftUI
 
 struct ChatRootView: View {
-    @State private var presentedThingId: String?
+    @State private var presentedThing: String?
+    @State private var messageText: String = ""
 
     private let recentChats: [(id: String, title: String)] = [
         ("c1", "Trip planning ideas"),
@@ -18,31 +19,47 @@ struct ChatRootView: View {
     ]
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Chat")
-                .font(.system(size: 32, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.top, 24)
-
+        NavigationStack {
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(recentChats, id: \.id) { chat in
-                        ThingRow(title: chat.title) {
-                            presentedThingId = chat.id
-                        }
-                        Divider().background(.white.opacity(0.08))
+                Spacer()
+//                LazyVStack(spacing: 0) {
+//                    ForEach(recentChats, id: \.id) { chat in
+//                        ThingRow(title: chat.title) {
+//                            presentedThing = chat.id
+//                        }
+//                        HorizontalDivider(color: .primary.opacity(0.1))
+//                    }
+//                }
+//                .padding(.top, 8)
+//                .padding(.horizontal)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle("New chat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        AppRouter.shared.handle(.openSurface(.plan))
+                    } label: {
+                        Image(systemName: "chevron.right")
                     }
                 }
-                .padding(.top, 8)
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        // new chat action
+                    } label: {
+                        Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+                    }
+                }
             }
-
-            Spacer()
+            .safeAreaBar(edge: .bottom) {
+                ChatTextField(text: $messageText, onSend: {}).padding(.horizontal).padding(.bottom, 10)
+            }
+            .background(Color(.secondarySystemBackground).ignoresSafeArea())
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(red: 0.55, green: 0.25, blue: 0.15).ignoresSafeArea())
         .sheet(item: Binding(
-            get: { presentedThingId.map { PresentedID(id: $0) } },
-            set: { presentedThingId = $0?.id }
+            get: { presentedThing.map { PresentedID(id: $0) } },
+            set: { presentedThing = $0?.id }
         )) { wrapper in
             NavigationStack {
                 ThingDetailView(thingId: wrapper.id)
@@ -50,3 +67,4 @@ struct ChatRootView: View {
         }
     }
 }
+

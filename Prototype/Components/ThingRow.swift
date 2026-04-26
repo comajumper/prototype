@@ -15,13 +15,13 @@ struct ThingRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(.primary.opacity(0.4))
             }
-            .padding(.horizontal, 20)
+//            .padding(.horizontal, 20)
             .padding(.vertical, 14)
             .contentShape(Rectangle())
         }

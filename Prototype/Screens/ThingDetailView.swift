@@ -29,8 +29,8 @@ struct ThingDetailView: View {
         }
         .padding(.top, 80)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(white: 0.08).ignoresSafeArea())
-        .foregroundStyle(.white)
+        .background(Color(.systemBackground).ignoresSafeArea())
+        .foregroundStyle(.primary)
     }
 }
  

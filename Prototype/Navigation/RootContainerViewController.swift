@@ -10,15 +10,15 @@ import UIKit
 import SwiftUI
 
 enum Surface: CaseIterable {
-    case things    // left overlay
+    case chat      // left overlay
     case plan      // center (ground, default)
-    case chat      // right overlay
-    
+    case things    // right overlay
+
     var index: Int {
         switch self {
-        case .things: return 0
+        case .chat:   return 0
         case .plan:   return 1
-        case .chat:   return 2
+        case .things: return 2
         }
     }
 }
@@ -100,8 +100,8 @@ final class RootContainerViewController: UIViewController, UIGestureRecognizerDe
         chatNav.view.layer.masksToBounds = true
         
         // Push Things and Chat offscreen so only Plan is visible at start.
-        thingsNav.view.transform = CGAffineTransform(translationX: -view.bounds.width, y: 0)
-        chatNav.view.transform   = CGAffineTransform(translationX:  view.bounds.width, y: 0)
+        chatNav.view.transform   = CGAffineTransform(translationX: -view.bounds.width, y: 0)
+        thingsNav.view.transform = CGAffineTransform(translationX:  view.bounds.width, y: 0)
         
         // One global pan gesture for switching between surfaces.
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
@@ -125,6 +125,10 @@ final class RootContainerViewController: UIViewController, UIGestureRecognizerDe
     
     func switchTo(_ surface: Surface, animated: Bool = true) {
         guard surface != currentSurface else { return }
+        
+        // Same haptic as the gesture-based commit
+            commitHaptic.impactOccurred()
+            commitHaptic.prepare()
         
         let from = currentSurface
         let to = surface
@@ -169,20 +173,20 @@ final class RootContainerViewController: UIViewController, UIGestureRecognizerDe
         case .plan:
             // Plan visible. Things & Chat parked offscreen.
             planNav.view.transform   = .identity
-            thingsNav.view.transform = CGAffineTransform(translationX: -width, y: 0)
-            chatNav.view.transform   = CGAffineTransform(translationX:  width, y: 0)
-            
-        case .things:
-            // Things over Plan. Plan parallaxed right (drifted with the overlay).
-            thingsNav.view.transform = .identity
-            planNav.view.transform   = CGAffineTransform(translationX:  width * parallax, y: 0)
-            chatNav.view.transform   = CGAffineTransform(translationX:  width, y: 0)
+            chatNav.view.transform = CGAffineTransform(translationX: -width, y: 0)
+            thingsNav.view.transform   = CGAffineTransform(translationX:  width, y: 0)
             
         case .chat:
+            // Things over Plan. Plan parallaxed right (drifted with the overlay).
+            chatNav.view.transform = .identity
+            planNav.view.transform   = CGAffineTransform(translationX:  width * parallax, y: 0)
+            thingsNav.view.transform   = CGAffineTransform(translationX:  width, y: 0)
+            
+        case .things:
             // Chat over Plan. Plan parallaxed left.
-            chatNav.view.transform   = .identity
+            thingsNav.view.transform   = .identity
             planNav.view.transform   = CGAffineTransform(translationX: -width * parallax, y: 0)
-            thingsNav.view.transform = CGAffineTransform(translationX: -width, y: 0)
+            chatNav.view.transform = CGAffineTransform(translationX: -width, y: 0)
         }
         
         _ = progress  // used by gesture in next piece; ignored here
@@ -200,7 +204,14 @@ final class RootContainerViewController: UIViewController, UIGestureRecognizerDe
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         // Only allow surface switching when current nav stack is at its root.
         // Otherwise let inner navigation own the gesture.
-        nav(for: currentSurface).viewControllers.count == 1
+//        nav(for: currentSurface).viewControllers.count == 1
+        let depth: Int
+            switch currentSurface {
+            case .things: depth = AppRouter.shared.thingsDepth
+            case .plan:   depth = AppRouter.shared.planDepth
+            case .chat:   depth = AppRouter.shared.chatDepth
+            }
+            return depth == 0
     }
     
     // MARK: - Gesture handler
@@ -286,18 +297,18 @@ final class RootContainerViewController: UIViewController, UIGestureRecognizerDe
     /// Returns nil if there's no surface in that direction (already at edge).
     private func targetSurface(for translationX: CGFloat) -> Surface? {
         if translationX > 0 {
-            // swipe right → lower-index surface
+            // finger moves right → lower-index = chat
             switch currentSurface {
-            case .plan:   return .things
-            case .chat:   return .plan
-            case .things: return nil
+            case .plan:   return .chat
+            case .things: return .plan
+            case .chat:   return nil
             }
         } else {
-            // swipe left → higher-index surface
+            // finger moves left → higher-index = things
             switch currentSurface {
-            case .things: return .plan
-            case .plan:   return .chat
-            case .chat:   return nil
+            case .chat:   return .plan
+            case .plan:   return .things
+            case .things: return nil
             }
         }
     }
@@ -325,20 +336,20 @@ final class RootContainerViewController: UIViewController, UIGestureRecognizerDe
     private func restingX(of surface: Surface, when current: Surface,
                           width: CGFloat, parallax: CGFloat) -> CGFloat {
         switch (current, surface) {
-            // current = plan
+        // current = plan
         case (.plan, .plan):     return 0
-        case (.plan, .things):   return -width
-        case (.plan, .chat):     return  width
-            
-            // current = things (Things over Plan)
-        case (.things, .things): return 0
-        case (.things, .plan):   return  width * parallax
-        case (.things, .chat):   return  width
-            
-            // current = chat (Chat over Plan)
+        case (.plan, .chat):     return -width
+        case (.plan, .things):   return  width
+
+        // current = chat (Chat over Plan, slid from left)
         case (.chat, .chat):     return 0
-        case (.chat, .plan):     return -width * parallax
-        case (.chat, .things):   return -width
+        case (.chat, .plan):     return  width * parallax
+        case (.chat, .things):   return  width
+
+        // current = things (Things over Plan, slid from right)
+        case (.things, .things): return 0
+        case (.things, .plan):   return -width * parallax
+        case (.things, .chat):   return -width
         }
     }
 }

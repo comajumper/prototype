@@ -87,6 +87,14 @@ extension DeepLink {
 @MainActor
 final class DeepLinkRouter {
 
+    var thingsDepth: Int = 0
+        var chatDepth: Int = 0
+        var planDepth: Int = 0
+
+        func setThingsDepth(_ depth: Int) { thingsDepth = depth }
+        func setChatDepth(_ depth: Int) { chatDepth = depth }
+        func setPlanDepth(_ depth: Int) { planDepth = depth }
+    
     private weak var container: RootContainerViewController?
 
     /// Links that arrive before the container is ready (cold launch) sit here

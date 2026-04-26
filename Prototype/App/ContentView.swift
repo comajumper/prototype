@@ -44,3 +44,7 @@ private struct ContainerBridge: UIViewControllerRepresentable {
 enum AppRouter {
     static let shared = DeepLinkRouter()
 }
+
+#Preview {
+    ContentView()
+}
