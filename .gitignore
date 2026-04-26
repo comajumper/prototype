@@ -1,0 +1,12 @@
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+.DS_Store
+.swiftpm/
+.build/
+Packages/
+Package.pins
+Package.resolved
+Pods/
